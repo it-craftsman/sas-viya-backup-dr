@@ -1,0 +1,16 @@
+# Test only: point restic at Azurite on the host and trust the test CA.
+- op: add
+  path: /spec/jobTemplate/spec/template/spec/hostAliases
+  value: [{ip: "172.30.0.2", hostnames: ["devstoreaccount1.blob.azurite.test"]}]
+- op: add
+  path: /spec/jobTemplate/spec/template/spec/containers/0/env/-
+  value: {name: AZURE_ENDPOINT_SUFFIX, value: "azurite.test:10443"}
+- op: add
+  path: /spec/jobTemplate/spec/template/spec/containers/0/env/-
+  value: {name: SSL_CERT_FILE, value: /test-ca/ca.crt}
+- op: add
+  path: /spec/jobTemplate/spec/template/spec/containers/0/volumeMounts/-
+  value: {name: test-ca, mountPath: /test-ca, readOnly: true}
+- op: add
+  path: /spec/jobTemplate/spec/template/spec/volumes/-
+  value: {name: test-ca, configMap: {name: test-ca}}

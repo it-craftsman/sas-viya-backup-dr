@@ -1,0 +1,48 @@
+# Test only: static hostPath volumes that stand in for the SAS backup PVCs and the NFS share.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: e2e-common
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  hostPath: {path: /workspace/sas-viya-backup-dr/test/e2e/src/common}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: e2e-cas
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  hostPath: {path: /workspace/sas-viya-backup-dr/test/e2e/src/cas}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: e2e-userdata
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  hostPath: {path: /workspace/sas-viya-backup-dr/test/e2e/src/userdata}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: sas-common-backup-data}
+spec: {accessModes: [ReadWriteMany], storageClassName: "", volumeName: e2e-common, resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: sas-cas-backup-data}
+spec: {accessModes: [ReadWriteMany], storageClassName: "", volumeName: e2e-cas, resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: sas-user-data}
+spec: {accessModes: [ReadWriteMany], storageClassName: "", volumeName: e2e-userdata, resources: {requests: {storage: 1Gi}}}

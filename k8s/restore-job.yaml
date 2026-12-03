@@ -1,0 +1,66 @@
+# Run after the fresh SAS Viya deployment has created the empty backup PVCs.
+# Copies the chosen backup from Blob onto sas-common-backup-data and
+# sas-cas-backup-data so the SAS restore job can read it.
+# Set the SAS backup ID in args, and SNAPSHOT_ID if you need a snapshot
+# other than latest. USER_DATA_SNAPSHOT_ID does the same for the user data.
+# Set RESTORE_USER_DATA to "true" only when the NFS share itself is gone;
+# the Job already mounts that claim.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: viya-offsite-restore
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+      containers:
+        - name: restic
+          image: restic/restic:0.20.0
+          command: ["/bin/sh", "/scripts/restore-from-blob.sh"]
+          args: ["20261130-010002F"]
+          envFrom:
+            - secretRef:
+                name: viya-offsite-backup
+          env:
+            - name: BACKUP_HOST
+              value: viya-prod
+            - name: RESTIC_CACHE_DIR
+              value: /cache
+            - name: SNAPSHOT_ID
+              value: latest
+            - name: USER_DATA_SNAPSHOT_ID
+              value: latest
+            - name: RESTORE_USER_DATA
+              value: "false"
+          volumeMounts:
+            - name: common
+              mountPath: /backup/common
+            - name: cas
+              mountPath: /backup/cas
+            - name: userdata
+              mountPath: /backup/userdata
+            - name: scripts
+              mountPath: /scripts
+              readOnly: true
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: common
+          persistentVolumeClaim:
+            claimName: sas-common-backup-data
+        - name: cas
+          persistentVolumeClaim:
+            claimName: sas-cas-backup-data
+        - name: userdata
+          persistentVolumeClaim:
+            claimName: sas-user-data
+        - name: scripts
+          configMap:
+            name: viya-offsite-backup-scripts
+            defaultMode: 0555
+        - name: cache
+          emptyDir: {}

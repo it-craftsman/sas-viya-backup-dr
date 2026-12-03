@@ -1,0 +1,84 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: viya-offsite-backup
+spec:
+  schedule: "0 4 * * *"
+  timeZone: "Europe/Berlin"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 14400
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              command: ["/bin/sh", "/scripts/backup.sh"]
+              envFrom:
+                - secretRef:
+                    name: viya-offsite-backup
+              env:
+                - name: BACKUP_HOST
+                  value: viya-prod
+                - name: RESTIC_CACHE_DIR
+                  value: /cache
+                - name: TMPDIR
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: common
+                  mountPath: /backup/common
+                  readOnly: true
+                - name: cas
+                  mountPath: /backup/cas
+                  readOnly: true
+                - name: userdata
+                  mountPath: /backup/userdata
+                  readOnly: true
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: cache
+                  mountPath: /cache
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: common
+              persistentVolumeClaim:
+                claimName: sas-common-backup-data
+                readOnly: true
+            - name: cas
+              persistentVolumeClaim:
+                claimName: sas-cas-backup-data
+                readOnly: true
+            - name: userdata
+              persistentVolumeClaim:
+                claimName: sas-user-data
+                readOnly: true
+            - name: scripts
+              configMap:
+                name: viya-offsite-backup-scripts
+                defaultMode: 0555
+            - name: cache
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: tmp
+              emptyDir:
+                sizeLimit: 4Gi

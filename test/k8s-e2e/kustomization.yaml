@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: viya
+resources:
+  - ../../k8s
+  - pvs.yaml
+configMapGenerator:
+  - name: test-ca
+    namespace: viya
+    files: [ca.crt]
+    options: {disableNameSuffixHash: true}
+patches:
+  - path: test-env-patch.yaml
+    target: {kind: CronJob, name: viya-offsite-backup}
+  - path: secret-patch.yaml

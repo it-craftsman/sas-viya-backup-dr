@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: viya
+# Does not apply the Secret. Create viya-offsite-backup first; see
+# secret.example.yaml and the README.
+resources:
+  - cronjob.yaml
+configMapGenerator:
+  - name: viya-offsite-backup-scripts
+    files:
+      - scripts/backup.sh
+      - scripts/restore-from-blob.sh
+generatorOptions:
+  disableNameSuffixHash: true
